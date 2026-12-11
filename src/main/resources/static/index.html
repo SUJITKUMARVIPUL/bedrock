@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Local Bedrock Workbench — Ergo 1.0</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.12.0/styles/github.min.css" />
+    <script src="https://cdn.jsdelivr.net/npm/marked/lib/marked.umd.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.5.1/purify.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.12.0/highlight.min.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+          font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+          background: #f5f7fa;
+          color: #16191f;
+          height: 100vh;
+          display: flex;
+          overflow: hidden;
+        }
+
+        /* Sidebar */
+        .sidebar {
+          width: 290px;
+          background: #ffffff;
+          border-right: 1px solid #e1e5eb;
+          display: flex;
+          flex-direction: column;
+          flex-shrink: 0;
+        }
+        .sidebar-header {
+          padding: 16px;
+          border-bottom: 1px solid #e1e5eb;
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+        }
+        .brand {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          font-weight: 700;
+          font-size: 15px;
+        }
+        .new-btn {
+          background: #16191f;
+          color: #fff;
+          border: none;
+          border-radius: 6px;
+          padding: 6px 10px;
+          font-size: 12px;
+          cursor: pointer;
+        }
+        .new-btn:hover { background: #2d333f; }
+        .search-input {
+          width: 100%;
+          padding: 8px 10px;
+          border: 1px solid #d1d5db;
+          border-radius: 6px;
+          font-size: 13px;
+          outline: none;
+        }
+        .search-input:focus { border-color: #0972d3; }
+        .history-list {
+          flex: 1;
+          overflow-y: auto;
+          padding: 8px;
+        }
+        .history-item {
+          padding: 10px 10px;
+          border-radius: 8px;
+          cursor: pointer;
+          display: flex;
+          align-items: flex-start;
+          justify-content: space-between;
+          gap: 8px;
+          margin-bottom: 4px;
+          border: 1px solid transparent;
+        }
+        .history-item:hover { background: #f2f5f9; }
+        .history-item.active { background: #eaf3fc; border-color: #b6d6f6; }
+        .history-text {
+          font-size: 13px;
+          line-height: 1.35;
+          color: #1f2937;
+          display: -webkit-box;
+          -webkit-line-clamp: 2;
+          -webkit-box-orient: vertical;
+          overflow: hidden;
+          flex: 1;
+        }
+        .history-meta {
+          font-size: 11px;
+          color: #6b7280;
+          margin-top: 4px;
+        }
+        .del-btn {
+          border: none;
+          background: transparent;
+          color: #9ca3af;
+          cursor: pointer;
+          font-size: 14px;
+          padding: 2px 5px;
+          border-radius: 4px;
+        }
+        .del-btn:hover { color: #dc2626; background: #fee2e2; }
+
+        /* Main Workbench */
+        .main {
+          flex: 1;
+          display: flex;
+          flex-direction: column;
+          min-width: 0;
+          padding: 18px 24px;
+        }
+        .workbench-card {
+          flex: 1;
+          background: #ffffff;
+          border: 1px solid #d9dfe7;
+          border-radius: 12px;
+          display: flex;
+          flex-direction: column;
+          overflow: hidden;
+          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+        }
+        .topbar {
+          padding: 12px 18px;
+          border-bottom: 1px solid #eef1f5;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+        }
+        .model-pill {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          padding: 5px 12px;
+          border: 1px solid #d5dbe3;
+          border-radius: 8px;
+          font-size: 13px;
+          font-weight: 600;
+          background: #fff;
+        }
+        .model-icon {
+          font-weight: 800;
+          font-size: 15px;
+          color: #111827;
+        }
+        .topbar-right {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          font-size: 12px;
+          color: #5f6b7a;
+        }
+        .badge {
+          padding: 3px 9px;
+          border-radius: 999px;
+          font-size: 11px;
+          font-weight: 600;
+        }
+        .badge-bedrock { background: #e8f3ff; color: #0958b3; }
+        .badge-cache { background: #e6f7ed; color: #0f7644; }
+        .badge-error { background: #fdecec; color: #b91c1c; }
+
+        /* Messages Area */
+        .messages {
+          flex: 1;
+          overflow-y: auto;
+          padding: 24px 36px;
+          display: flex;
+          flex-direction: column;
+          gap: 20px;
+        }
+        .empty-state {
+          margin: auto;
+          text-align: center;
+          color: #6b7280;
+          max-width: 480px;
+        }
+        .empty-state h2 { color: #16191f; font-size: 20px; margin-bottom: 8px; }
+        .empty-state p { font-size: 14px; line-height: 1.5; }
+
+        .user-msg {
+          background: #f3f5f8;
+          border: 1px solid #e5e9f0;
+          border-radius: 10px;
+          padding: 12px 16px;
+          font-size: 14px;
+          line-height: 1.5;
+          white-space: pre-wrap;
+          align-self: flex-end;
+          max-width: 85%;
+        }
+        .ai-msg {
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+          max-width: 960px;
+          width: 100%;
+        }
+        .ai-toolbar {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          font-size: 12px;
+          color: #6b7280;
+        }
+        .copy-all-btn {
+          border: 1px solid #d5dbe3;
+          background: #fff;
+          color: #374151;
+          border-radius: 6px;
+          padding: 4px 10px;
+          font-size: 12px;
+          cursor: pointer;
+        }
+        .copy-all-btn:hover { background: #f3f4f6; }
+
+        details.reasoning-box {
+          background: #f9fafb;
+          border: 1px solid #e5e7eb;
+          border-radius: 8px;
+          padding: 8px 12px;
+          font-size: 13px;
+          color: #4b5563;
+        }
+        details.reasoning-box summary {
+          cursor: pointer;
+          font-weight: 600;
+          color: #374151;
+        }
+        .reasoning-content {
+          margin-top: 8px;
+          white-space: pre-wrap;
+          line-height: 1.5;
+        }
+
+        /* Markdown + Code Styling */
+        .markdown-body {
+          font-size: 14.5px;
+          line-height: 1.65;
+          color: #16191f;
+        }
+        .markdown-body h1, .markdown-body h2, .markdown-body h3 {
+          margin: 18px 0 8px;
+          font-weight: 600;
+        }
+        .markdown-body p { margin: 10px 0; }
+        .markdown-body ul, .markdown-body ol { margin: 8px 0 10px 22px; }
+        .markdown-body li { margin: 4px 0; }
+        .markdown-body code:not(pre code) {
+          background: #f1f3f6;
+          padding: 2px 6px;
+          border-radius: 4px;
+          font-family: "Cascadia Code", Consolas, "Courier New", monospace;
+          font-size: 13px;
+        }
+        .code-wrapper {
+          margin: 14px 0;
+          border: 1px solid #e2e6ec;
+          border-radius: 8px;
+          overflow: hidden;
+          background: #fafbfc;
+        }
+        .code-header {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding: 6px 12px;
+          background: #f1f4f8;
+          border-bottom: 1px solid #e2e6ec;
+          font-size: 12px;
+          color: #4b5563;
+          font-family: "Cascadia Code", Consolas, monospace;
+        }
+        .copy-code-btn {
+          border: 1px solid #d1d5db;
+          background: #ffffff;
+          color: #1f2937;
+          border-radius: 5px;
+          padding: 2px 8px;
+          font-size: 11px;
+          cursor: pointer;
+        }
+        .copy-code-btn:hover { background: #eef2f7; }
+        .code-wrapper pre {
+          margin: 0;
+          padding: 14px 16px;
+          overflow-x: auto;
+          background: #ffffff;
+          font-family: "Cascadia Code", Consolas, "Courier New", monospace;
+          font-size: 13.5px;
+          line-height: 1.55;
+        }
+        .markdown-body table {
+          border-collapse: collapse;
+          width: 100%;
+          margin: 12px 0;
+          font-size: 13px;
+        }
+        .markdown-body th, .markdown-body td {
+          border: 1px solid #d9dfe7;
+          padding: 8px 10px;
+          text-align: left;
+        }
+        .markdown-body th { background: #f5f7fa; }
+
+        /* Prompt Composer */
+        .composer {
+          padding: 14px 20px 16px;
+          border-top: 1px solid #eef1f5;
+          background: #ffffff;
+        }
+        .composer-box {
+          border: 1px solid #cbd5e1;
+          border-radius: 10px;
+          padding: 10px 12px;
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+        }
+        .composer-box:focus-within {
+          border-color: #0972d3;
+          box-shadow: 0 0 0 2px rgba(9, 114, 211, 0.12);
+        }
+        textarea {
+          width: 100%;
+          border: none;
+          outline: none;
+          resize: none;
+          font-family: inherit;
+          font-size: 14px;
+          line-height: 1.5;
+          min-height: 52px;
+          max-height: 180px;
+        }
+        .composer-footer {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+        }
+        .checkbox-label {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          font-size: 12px;
+          color: #4b5563;
+          cursor: pointer;
+          user-select: none;
+        }
+        .send-btn {
+          background: #0972d3;
+          color: #fff;
+          border: none;
+          border-radius: 8px;
+          padding: 7px 16px;
+          font-size: 13px;
+          font-weight: 600;
+          cursor: pointer;
+        }
+        .send-btn:hover { background: #0759a6; }
+        .send-btn:disabled { background: #94a3b8; cursor: not-allowed; }
+    </style>
+</head>
+<body>
+<aside class="sidebar">
+    <div class="sidebar-header">
+        <div class="brand">
+            <span>Local AI Cache</span>
+            <button class="new-btn" id="newChatBtn">+ New</button>
+        </div>
+        <input class="search-input" id="searchInput" type="text" placeholder="Search saved prompts..." />
+    </div>
+    <div class="history-list" id="historyList"></div>
+</aside>
+
+<main class="main">
+    <div class="workbench-card">
+        <div class="topbar">
+            <div class="model-pill">
+                <span class="model-icon">a</span>
+                <span id="modelLabel">Ergo 1.0</span>
+            </div>
+            <div class="topbar-right">
+                <span id="sourceBadge" class="badge badge-cache">LOCAL CACHE READY</span>
+                <span id="tokenStats">0 in / 0 out</span>
+            </div>
+        </div>
+
+        <div class="messages" id="messages">
+            <div class="empty-state">
+                <h2>Local Bedrock Workbench</h2>
+                <p>Ask any Java, Spring Boot, or system design question. Every answer from <strong>Amazon Ergo 1.0</strong> is saved to your local H2 database and remains available offline even after your AWS credits expire.</p>
+            </div>
+        </div>
+
+        <div class="composer">
+            <div class="composer-box">
+                <textarea id="promptInput" placeholder="Write a prompt for Ergo 1.0... (Enter to send, Shift+Enter for new line)"></textarea>
+                <div class="composer-footer">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="bypassCache" />
+                        Force fresh AWS call (skip local cache)
+                    </label>
+                    <button class="send-btn" id="sendBtn">Send</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<script>
+    const historyListEl = document.getElementById('historyList');
+    const searchInputEl = document.getElementById('searchInput');
+    const messagesEl = document.getElementById('messages');
+    const promptInputEl = document.getElementById('promptInput');
+    const bypassCacheEl = document.getElementById('bypassCache');
+    const sendBtnEl = document.getElementById('sendBtn');
+    const newChatBtnEl = document.getElementById('newChatBtn');
+    const tokenStatsEl = document.getElementById('tokenStats');
+    const sourceBadgeEl = document.getElementById('sourceBadge');
+    const modelLabelEl = document.getElementById('modelLabel');
+
+    let historyItems = [];
+    let activeId = null;
+
+    function renderMarkdown(mdText) {
+      if (typeof marked !== 'undefined' && typeof DOMPurify !== 'undefined') {
+        const rawHtml = marked.parse(mdText || '');
+        return DOMPurify.sanitize(rawHtml);
+      }
+      // Offline fallback if CDN scripts are unavailable
+      const escaped = (mdText || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+      return '<pre style="white-space:pre-wrap;font-family:inherit;">' + escaped + '</pre>';
+    }
+
+    function enhanceCodeBlocks(container) {
+      container.querySelectorAll('pre').forEach((pre) => {
+        const codeEl = pre.querySelector('code');
+        if (!codeEl) return;
+
+        if (typeof hljs !== 'undefined') {
+          hljs.highlightElement(codeEl);
+        }
+
+        const langClass = Array.from(codeEl.classList).find((c) => c.startsWith('language-'));
+        const lang = langClass ? langClass.replace('language-', '') : 'code';
+
+        const wrapper = document.createElement('div');
+        wrapper.className = 'code-wrapper';
+
+        const header = document.createElement('div');
+        header.className = 'code-header';
+
+        const langSpan = document.createElement('span');
+        langSpan.textContent = lang;
+
+        const copyBtn = document.createElement('button');
+        copyBtn.className = 'copy-code-btn';
+        copyBtn.textContent = 'Copy';
+        copyBtn.onclick = async () => {
+          await navigator.clipboard.writeText(codeEl.textContent);
+          copyBtn.textContent = 'Copied!';
+          setTimeout(() => (copyBtn.textContent = 'Copy'), 1500);
+        };
+
+        header.appendChild(langSpan);
+        header.appendChild(copyBtn);
+        pre.parentNode.insertBefore(wrapper, pre);
+        wrapper.appendChild(header);
+        wrapper.appendChild(pre);
+      });
+    }
+
+    function updateTopbar(item) {
+      const inTok = (item.promptTokens || 0).toLocaleString();
+      const outTok = (item.completionTokens || 0).toLocaleString();
+      tokenStatsEl.textContent = `${inTok} in / ${outTok} out`;
+
+      if (item.model && item.model.includes('ergo')) {
+        modelLabelEl.textContent = 'Ergo 1.0';
+      } else if (item.model) {
+        modelLabelEl.textContent = item.model;
+      }
+
+      sourceBadgeEl.className = 'badge';
+      if (item.source === 'AWS_BEDROCK') {
+        sourceBadgeEl.classList.add('badge-bedrock');
+        sourceBadgeEl.textContent = 'AWS BEDROCK (SAVED LOCALLY)';
+      } else if (item.source === 'OFFLINE_ERROR') {
+        sourceBadgeEl.classList.add('badge-error');
+        sourceBadgeEl.textContent = 'AWS UNAVAILABLE';
+      } else {
+        sourceBadgeEl.classList.add('badge-cache');
+        sourceBadgeEl.textContent = 'LOCAL CACHE';
+      }
+    }
+
+    function displayConversation(item) {
+      activeId = item.id || null;
+      updateTopbar(item);
+      renderHistoryList();
+
+      messagesEl.innerHTML = '';
+
+      const userDiv = document.createElement('div');
+      userDiv.className = 'user-msg';
+      userDiv.textContent = item.prompt;
+      messagesEl.appendChild(userDiv);
+
+      const aiDiv = document.createElement('div');
+      aiDiv.className = 'ai-msg';
+
+      const toolbar = document.createElement('div');
+      toolbar.className = 'ai-toolbar';
+      const timeText = item.createdAt ? new Date(item.createdAt).toLocaleString() : '';
+      toolbar.innerHTML = `<span>${timeText}</span>`;
+
+      const copyAllBtn = document.createElement('button');
+      copyAllBtn.className = 'copy-all-btn';
+      copyAllBtn.textContent = 'Copy Markdown';
+      copyAllBtn.onclick = async () => {
+        await navigator.clipboard.writeText(item.response || '');
+        copyAllBtn.textContent = 'Copied!';
+        setTimeout(() => (copyAllBtn.textContent = 'Copy Markdown'), 1500);
+      };
+      toolbar.appendChild(copyAllBtn);
+      aiDiv.appendChild(toolbar);
+
+      if (item.reasoning) {
+        const details = document.createElement('details');
+        details.className = 'reasoning-box';
+        const summary = document.createElement('summary');
+        summary.textContent = 'Show Ergo 1.0 reasoning';
+        const rContent = document.createElement('div');
+        rContent.className = 'reasoning-content';
+        rContent.textContent = item.reasoning;
+        details.appendChild(summary);
+        details.appendChild(rContent);
+        aiDiv.appendChild(details);
+      }
+
+      const mdDiv = document.createElement('div');
+      mdDiv.className = 'markdown-body';
+      mdDiv.innerHTML = renderMarkdown(item.response);
+      enhanceCodeBlocks(mdDiv);
+      aiDiv.appendChild(mdDiv);
+
+      messagesEl.appendChild(aiDiv);
+      messagesEl.scrollTop = 0;
+    }
+
+    function renderHistoryList() {
+      historyListEl.innerHTML = '';
+      if (!historyItems.length) {
+        historyListEl.innerHTML = '<div style="padding:14px;font-size:13px;color:#6b7280;">No saved prompts yet.</div>';
+        return;
+      }
+
+      historyItems.forEach((item) => {
+        const row = document.createElement('div');
+        row.className = 'history-item' + (item.id === activeId ? ' active' : '');
+
+        const left = document.createElement('div');
+        left.style.flex = '1';
+        left.style.minWidth = '0';
+
+        const text = document.createElement('div');
+        text.className = 'history-text';
+        text.textContent = item.prompt;
+
+        const meta = document.createElement('div');
+        meta.className = 'history-meta';
+        meta.textContent = `${item.promptTokens || 0} in / ${item.completionTokens || 0} out`;
+
+        left.appendChild(text);
+        left.appendChild(meta);
+        left.onclick = () => displayConversation(item);
+
+        const delBtn = document.createElement('button');
+        delBtn.className = 'del-btn';
+        delBtn.title = 'Delete from local cache';
+        delBtn.textContent = '×';
+        delBtn.onclick = async (e) => {
+          e.stopPropagation();
+          await fetch(`/api/ai/history/${item.id}`, { method: 'DELETE' });
+          if (activeId === item.id) activeId = null;
+          loadHistory(searchInputEl.value);
+        };
+
+        row.appendChild(left);
+        row.appendChild(delBtn);
+        historyListEl.appendChild(row);
+      });
+    }
+
+    async function loadHistory(keyword = '') {
+      const url = keyword
+        ? `/api/ai/history?keyword=${encodeURIComponent(keyword)}`
+        : '/api/ai/history';
+      const res = await fetch(url);
+      historyItems = await res.json();
+      renderHistoryList();
+    }
+
+    async function sendPrompt() {
+      const prompt = promptInputEl.value.trim();
+      if (!prompt) return;
+
+      sendBtnEl.disabled = true;
+      sendBtnEl.textContent = 'Thinking...';
+      messagesEl.innerHTML = `
+        <div class="user-msg">${prompt.replace(/</g, '&lt;')}</div>
+        <div style="color:#6b7280;font-size:14px;">Checking local cache / calling Amazon Ergo 1.0...</div>
+      `;
+
+      try {
+        const res = await fetch('/api/ai/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            prompt,
+            bypassCache: bypassCacheEl.checked
+          })
+        });
+        const data = await res.json();
+        promptInputEl.value = '';
+        bypassCacheEl.checked = false;
+        displayConversation(data);
+        await loadHistory(searchInputEl.value);
+      } catch (err) {
+        messagesEl.innerHTML = `<div style="color:#b91c1c;">Request failed: ${err.message}</div>`;
+      } finally {
+        sendBtnEl.disabled = false;
+        sendBtnEl.textContent = 'Send';
+      }
+    }
+
+    sendBtnEl.onclick = sendPrompt;
+    promptInputEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendPrompt();
+      }
+    });
+    searchInputEl.addEventListener('input', () => loadHistory(searchInputEl.value));
+    newChatBtnEl.onclick = () => {
+      activeId = null;
+      renderHistoryList();
+      tokenStatsEl.textContent = '0 in / 0 out';
+      sourceBadgeEl.className = 'badge badge-cache';
+      sourceBadgeEl.textContent = 'LOCAL CACHE READY';
+      messagesEl.innerHTML = `
+        <div class="empty-state">
+          <h2>New Prompt</h2>
+          <p>Enter a question below or pick any saved answer from the left sidebar.</p>
+        </div>
+      `;
+      promptInputEl.focus();
+    };
+
+    loadHistory();
+</script>
+</body>
+</html>
