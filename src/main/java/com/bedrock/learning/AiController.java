@@ -74,6 +74,19 @@ public class AiController {
     public ResponseEntity<ChatApiResponse> chat(
             @RequestBody ChatRequest request,
             @RequestHeader(value = "X-API-PIN", required = false) String pin) {
+        if (!isAuthorized(pin)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(new ChatApiResponse(
+                    null,
+                    "OFFLINE_ERROR",
+                    modelId,
+                    request != null && request.prompt() != null ? request.prompt().trim() : "",
+                    "**Access PIN required:** Enter your PIN in the top bar to access cached or live responses.",
+                    null,
+                    0,
+                    0,
+                    LocalDateTime.now()));
+        }
+
         if (request == null || request.prompt() == null || request.prompt().isBlank()) {
             return ResponseEntity.badRequest().build();
         }
@@ -85,19 +98,6 @@ public class AiController {
         Optional<AiCacheEntry> existing = cacheRepository.findByPromptHash(hash);
         if (!request.bypassCache() && existing.isPresent()) {
             return ResponseEntity.ok(toResponse(existing.get(), "LOCAL_CACHE"));
-        }
-
-        if (!isAuthorized(pin)) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(new ChatApiResponse(
-                    null,
-                    "OFFLINE_ERROR",
-                    modelId,
-                    rawPrompt,
-                    "**Access PIN required:** Enter your PIN in the top bar to send new prompts to AWS Bedrock.",
-                    null,
-                    0,
-                    0,
-                    LocalDateTime.now()));
         }
 
         try {
@@ -147,14 +147,33 @@ public class AiController {
     }
 
     @GetMapping("/history")
-    public List<ChatApiResponse> history(@RequestParam(required = false) String keyword) {
+    public ResponseEntity<List<ChatApiResponse>> history(
+            @RequestParam(required = false) String keyword,
+            @RequestHeader(value = "X-API-PIN", required = false) String pin) {
+        if (!isAuthorized(pin)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+
         List<AiCacheEntry> entries = (keyword == null || keyword.isBlank())
                 ? cacheRepository.findAllByOrderByCreatedAtDesc()
                 : cacheRepository.findByPromptPreviewContainingIgnoreCaseOrderByCreatedAtDesc(keyword.trim());
 
-        return entries.stream()
+        List<ChatApiResponse> result = entries.stream()
                 .map(entry -> toResponse(entry, "LOCAL_CACHE"))
                 .toList();
+        return ResponseEntity.ok(result);
+    }
+
+    private boolean isAuthorized(String pin) {
+        if (accessPin.isEmpty()) {
+            return true;
+        }
+        if (pin == null) {
+            return false;
+        }
+        return MessageDigest.isEqual(
+                accessPin.getBytes(StandardCharsets.UTF_8),
+                pin.trim().getBytes(StandardCharsets.UTF_8));
     }
 
     @DeleteMapping("/history/{id}")
@@ -168,10 +187,6 @@ public class AiController {
             cacheRepository.deleteById(id);
         }
         return ResponseEntity.noContent().build();
-    }
-
-    private boolean isAuthorized(String pin) {
-        return accessPin.isEmpty() || accessPin.equals(pin);
     }
 
     private String extractReasoning(AssistantMessage output) {

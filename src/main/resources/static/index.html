@@ -378,8 +378,11 @@
     const pinInputEl = document.getElementById('pinInput');
 
     pinInputEl.value = localStorage.getItem('workbench_pin') || '';
+    let pinTimer;
     pinInputEl.addEventListener('input', () => {
       localStorage.setItem('workbench_pin', pinInputEl.value.trim());
+      clearTimeout(pinTimer);
+      pinTimer = setTimeout(() => loadHistory(searchInputEl.value), 350);
     });
     const authHeaders = () => pinInputEl.value.trim()
       ? { 'X-API-PIN': pinInputEl.value.trim() }
@@ -556,14 +559,26 @@
 
     async function loadHistory(keyword = '') {
       if (!historyItems.length) {
-        historyListEl.innerHTML = '<div style="padding:14px;font-size:12px;color:#6b7280;">Loading saved cache... (Render free backend may take ~45s to wake up)</div>';
+        historyListEl.innerHTML = '<div style="padding:14px;font-size:12px;color:#6b7280;">Loading saved cache...</div>';
       }
       try {
         const url = keyword
           ? `${API_BASE}/api/ai/history?keyword=${encodeURIComponent(keyword)}`
           : `${API_BASE}/api/ai/history`;
-        const res = await fetch(url);
+        const res = await fetch(url, { headers: authHeaders() });
+        if (res.status === 401) {
+          historyItems = [];
+          activeId = null;
+          historyListEl.innerHTML = '<div style="padding:14px;font-size:13px;color:#b91c1c;">Locked. Enter your PIN in the top bar to view cached prompts.</div>';
+          sourceBadgeEl.className = 'badge badge-error';
+          sourceBadgeEl.textContent = 'LOCKED (PIN REQUIRED)';
+          return;
+        }
         historyItems = await res.json();
+        if (sourceBadgeEl.textContent === 'LOCKED (PIN REQUIRED)') {
+          sourceBadgeEl.className = 'badge badge-cache';
+          sourceBadgeEl.textContent = 'CACHE READY';
+        }
         renderHistoryList();
       } catch (err) {
         historyListEl.innerHTML = `<div style="padding:14px;font-size:12px;color:#b91c1c;">Could not load history: ${err.message}</div>`;
