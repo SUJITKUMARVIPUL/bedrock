@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Bedrock Workbench — Ergo 1.0</title>
+    <title>Bedrock & Ollama Workbench</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.12.0/styles/github.min.css" />
     <script src="https://cdn.jsdelivr.net/npm/marked/lib/marked.umd.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.5.1/purify.min.js"></script>
@@ -11,204 +11,228 @@
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
-          font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-          background: #f5f7fa;
-          color: #16191f;
-          height: 100vh;
-          display: flex;
-          overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f5f7fa;
+            color: #16191f;
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
         }
         .sidebar {
-          width: 290px;
-          background: #ffffff;
-          border-right: 1px solid #e1e5eb;
-          display: flex;
-          flex-direction: column;
-          flex-shrink: 0;
+            width: 290px;
+            background: #ffffff;
+            border-right: 1px solid #e1e5eb;
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
         }
         .sidebar-header {
-          padding: 16px;
-          border-bottom: 1px solid #e1e5eb;
-          display: flex;
-          flex-direction: column;
-          gap: 10px;
+            padding: 16px;
+            border-bottom: 1px solid #e1e5eb;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
         }
         .brand {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          font-weight: 700;
-          font-size: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-weight: 700;
+            font-size: 15px;
         }
         .new-btn {
-          background: #16191f;
-          color: #fff;
-          border: none;
-          border-radius: 6px;
-          padding: 6px 10px;
-          font-size: 12px;
-          cursor: pointer;
+            background: #16191f;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            padding: 6px 10px;
+            font-size: 12px;
+            cursor: pointer;
         }
         .new-btn:hover { background: #2d333f; }
         .search-input {
-          width: 100%;
-          padding: 8px 10px;
-          border: 1px solid #d1d5db;
-          border-radius: 6px;
-          font-size: 13px;
-          outline: none;
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 13px;
+            outline: none;
         }
         .search-input:focus { border-color: #0972d3; }
         .history-list { flex: 1; overflow-y: auto; padding: 8px; }
         .history-item {
-          padding: 10px;
-          border-radius: 8px;
-          cursor: pointer;
-          display: flex;
-          align-items: flex-start;
-          justify-content: space-between;
-          gap: 8px;
-          margin-bottom: 4px;
-          border: 1px solid transparent;
+            padding: 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 4px;
+            border: 1px solid transparent;
         }
         .history-item:hover { background: #f2f5f9; }
         .history-item.active { background: #eaf3fc; border-color: #b6d6f6; }
         .history-text {
-          font-size: 13px;
-          line-height: 1.35;
-          color: #1f2937;
-          display: -webkit-box;
-          -webkit-line-clamp: 2;
-          -webkit-box-orient: vertical;
-          overflow: hidden;
-          flex: 1;
+            font-size: 13px;
+            line-height: 1.35;
+            color: #1f2937;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            flex: 1;
         }
         .history-meta { font-size: 11px; color: #6b7280; margin-top: 4px; }
         .del-btn {
-          border: none;
-          background: transparent;
-          color: #9ca3af;
-          cursor: pointer;
-          font-size: 14px;
-          padding: 2px 5px;
-          border-radius: 4px;
+            border: none;
+            background: transparent;
+            color: #9ca3af;
+            cursor: pointer;
+            font-size: 14px;
+            padding: 2px 5px;
+            border-radius: 4px;
         }
         .del-btn:hover { color: #dc2626; background: #fee2e2; }
         .main {
-          flex: 1;
-          display: flex;
-          flex-direction: column;
-          min-width: 0;
-          padding: 18px 24px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            padding: 18px 24px;
         }
         .workbench-card {
-          flex: 1;
-          background: #ffffff;
-          border: 1px solid #d9dfe7;
-          border-radius: 12px;
-          display: flex;
-          flex-direction: column;
-          overflow: hidden;
-          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+            flex: 1;
+            background: #ffffff;
+            border: 1px solid #d9dfe7;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
         }
         .topbar {
-          padding: 12px 18px;
-          border-bottom: 1px solid #eef1f5;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 12px;
-          flex-wrap: wrap;
+            padding: 12px 18px;
+            border-bottom: 1px solid #eef1f5;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .topbar-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
         }
         .model-pill {
-          display: inline-flex;
-          align-items: center;
-          gap: 8px;
-          padding: 5px 12px;
-          border: 1px solid #d5dbe3;
-          border-radius: 8px;
-          font-size: 13px;
-          font-weight: 600;
-          background: #fff;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 12px;
+            border: 1px solid #d5dbe3;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            background: #fff;
         }
         .model-icon { font-weight: 800; font-size: 15px; color: #111827; }
+        .provider-select {
+            padding: 5px 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 12.5px;
+            font-weight: 500;
+            background: #f8fafc;
+            color: #1e293b;
+            outline: none;
+            cursor: pointer;
+        }
+        .provider-select:focus { border-color: #0972d3; }
         .topbar-right {
-          display: flex;
-          align-items: center;
-          gap: 10px;
-          font-size: 12px;
-          color: #5f6b7a;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 12px;
+            color: #5f6b7a;
         }
         .pin-input {
-          width: 110px;
-          padding: 4px 8px;
-          border: 1px solid #cbd5e1;
-          border-radius: 6px;
-          font-size: 12px;
-          outline: none;
+            width: 110px;
+            padding: 4px 8px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 12px;
+            outline: none;
         }
         .pin-input:focus { border-color: #0972d3; }
         .badge {
-          padding: 3px 9px;
-          border-radius: 999px;
-          font-size: 11px;
-          font-weight: 600;
+            padding: 3px 9px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 600;
         }
         .badge-bedrock { background: #e8f3ff; color: #0958b3; }
+        .badge-ollama { background: #f3e8ff; color: #6b21a8; }
         .badge-cache { background: #e6f7ed; color: #0f7644; }
         .badge-error { background: #fdecec; color: #b91c1c; }
         .messages {
-          flex: 1;
-          overflow-y: auto;
-          padding: 24px 36px;
-          display: flex;
-          flex-direction: column;
-          gap: 20px;
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px 36px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
         }
         .empty-state {
-          margin: auto;
-          text-align: center;
-          color: #6b7280;
-          max-width: 480px;
+            margin: auto;
+            text-align: center;
+            color: #6b7280;
+            max-width: 480px;
         }
         .empty-state h2 { color: #16191f; font-size: 20px; margin-bottom: 8px; }
         .empty-state p { font-size: 14px; line-height: 1.5; }
+        .turn-block {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
         .user-msg {
-          background: #f3f5f8;
-          border: 1px solid #e5e9f0;
-          border-radius: 10px;
-          padding: 12px 16px;
-          font-size: 14px;
-          line-height: 1.5;
-          white-space: pre-wrap;
-          align-self: flex-end;
-          max-width: 85%;
+            background: #f3f5f8;
+            border: 1px solid #e5e9f0;
+            border-radius: 10px;
+            padding: 12px 16px;
+            font-size: 14px;
+            line-height: 1.5;
+            white-space: pre-wrap;
+            align-self: flex-end;
+            max-width: 85%;
         }
         .ai-msg { display: flex; flex-direction: column; gap: 10px; max-width: 960px; width: 100%; }
         .ai-toolbar {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          font-size: 12px;
-          color: #6b7280;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 12px;
+            color: #6b7280;
         }
         .copy-all-btn {
-          border: 1px solid #d5dbe3;
-          background: #fff;
-          color: #374151;
-          border-radius: 6px;
-          padding: 4px 10px;
-          font-size: 12px;
-          cursor: pointer;
+            border: 1px solid #d5dbe3;
+            background: #fff;
+            color: #374151;
+            border-radius: 6px;
+            padding: 4px 10px;
+            font-size: 12px;
+            cursor: pointer;
         }
         .copy-all-btn:hover { background: #f3f4f6; }
         details.reasoning-box {
-          background: #f9fafb;
-          border: 1px solid #e5e7eb;
-          border-radius: 8px;
-          padding: 8px 12px;
-          font-size: 13px;
-          color: #4b5563;
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 8px 12px;
+            font-size: 13px;
+            color: #4b5563;
         }
         details.reasoning-box summary { cursor: pointer; font-weight: 600; color: #374151; }
         .reasoning-content { margin-top: 8px; white-space: pre-wrap; line-height: 1.5; }
@@ -218,95 +242,95 @@
         .markdown-body ul, .markdown-body ol { margin: 8px 0 10px 22px; }
         .markdown-body li { margin: 4px 0; }
         .markdown-body code:not(pre code) {
-          background: #f1f3f6;
-          padding: 2px 6px;
-          border-radius: 4px;
-          font-family: "Cascadia Code", Consolas, "Courier New", monospace;
-          font-size: 13px;
+            background: #f1f3f6;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: "Cascadia Code", Consolas, "Courier New", monospace;
+            font-size: 13px;
         }
         .code-wrapper {
-          margin: 14px 0;
-          border: 1px solid #e2e6ec;
-          border-radius: 8px;
-          overflow: hidden;
-          background: #fafbfc;
+            margin: 14px 0;
+            border: 1px solid #e2e6ec;
+            border-radius: 8px;
+            overflow: hidden;
+            background: #fafbfc;
         }
         .code-header {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          padding: 6px 12px;
-          background: #f1f4f8;
-          border-bottom: 1px solid #e2e6ec;
-          font-size: 12px;
-          color: #4b5563;
-          font-family: "Cascadia Code", Consolas, monospace;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 6px 12px;
+            background: #f1f4f8;
+            border-bottom: 1px solid #e2e6ec;
+            font-size: 12px;
+            color: #4b5563;
+            font-family: "Cascadia Code", Consolas, monospace;
         }
         .copy-code-btn {
-          border: 1px solid #d1d5db;
-          background: #ffffff;
-          color: #1f2937;
-          border-radius: 5px;
-          padding: 2px 8px;
-          font-size: 11px;
-          cursor: pointer;
+            border: 1px solid #d1d5db;
+            background: #ffffff;
+            color: #1f2937;
+            border-radius: 5px;
+            padding: 2px 8px;
+            font-size: 11px;
+            cursor: pointer;
         }
         .copy-code-btn:hover { background: #eef2f7; }
         .code-wrapper pre {
-          margin: 0;
-          padding: 14px 16px;
-          overflow-x: auto;
-          background: #ffffff;
-          font-family: "Cascadia Code", Consolas, "Courier New", monospace;
-          font-size: 13.5px;
-          line-height: 1.55;
+            margin: 0;
+            padding: 14px 16px;
+            overflow-x: auto;
+            background: #ffffff;
+            font-family: "Cascadia Code", Consolas, "Courier New", monospace;
+            font-size: 13.5px;
+            line-height: 1.55;
         }
         .markdown-body table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 13px; }
         .markdown-body th, .markdown-body td { border: 1px solid #d9dfe7; padding: 8px 10px; text-align: left; }
         .markdown-body th { background: #f5f7fa; }
         .composer { padding: 14px 20px 16px; border-top: 1px solid #eef1f5; background: #ffffff; }
         .composer-box {
-          border: 1px solid #cbd5e1;
-          border-radius: 10px;
-          padding: 10px 12px;
-          display: flex;
-          flex-direction: column;
-          gap: 8px;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            padding: 10px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
         }
         .composer-box:focus-within {
-          border-color: #0972d3;
-          box-shadow: 0 0 0 2px rgba(9, 114, 211, 0.12);
+            border-color: #0972d3;
+            box-shadow: 0 0 0 2px rgba(9, 114, 211, 0.12);
         }
         textarea {
-          width: 100%;
-          border: none;
-          outline: none;
-          resize: none;
-          font-family: inherit;
-          font-size: 14px;
-          line-height: 1.5;
-          min-height: 52px;
-          max-height: 180px;
+            width: 100%;
+            border: none;
+            outline: none;
+            resize: none;
+            font-family: inherit;
+            font-size: 14px;
+            line-height: 1.5;
+            min-height: 52px;
+            max-height: 180px;
         }
         .composer-footer { display: flex; align-items: center; justify-content: space-between; }
         .checkbox-label {
-          display: flex;
-          align-items: center;
-          gap: 6px;
-          font-size: 12px;
-          color: #4b5563;
-          cursor: pointer;
-          user-select: none;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: #4b5563;
+            cursor: pointer;
+            user-select: none;
         }
         .send-btn {
-          background: #0972d3;
-          color: #fff;
-          border: none;
-          border-radius: 8px;
-          padding: 7px 16px;
-          font-size: 13px;
-          font-weight: 600;
-          cursor: pointer;
+            background: #0972d3;
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            padding: 7px 16px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
         }
         .send-btn:hover { background: #0759a6; }
         .send-btn:disabled { background: #94a3b8; cursor: not-allowed; }
@@ -327,12 +351,18 @@
 <main class="main">
     <div class="workbench-card">
         <div class="topbar">
-            <div class="model-pill">
-                <span class="model-icon">a</span>
-                <span id="modelLabel">Ergo 1.0</span>
+            <div class="topbar-left">
+                <div class="model-pill">
+                    <span class="model-icon">a</span>
+                    <span id="modelLabel">Ergo 1.0</span>
+                </div>
+                <select id="providerSelect" class="provider-select" title="Switch AI Provider">
+                    <option value="bedrock">AWS Bedrock (Ergo 1.0)</option>
+                    <option value="ollama">Ollama (Local)</option>
+                </select>
             </div>
             <div class="topbar-right">
-                <input id="pinInput" class="pin-input" type="password" placeholder="Enter PIN" title="PIN for live AWS calls and deletes" />
+                <input id="pinInput" class="pin-input" type="password" placeholder="Enter PIN" title="PIN for live AI calls and deletes" />
                 <span id="sourceBadge" class="badge badge-cache">CACHE READY</span>
                 <span id="tokenStats">0 in / 0 out</span>
             </div>
@@ -340,8 +370,8 @@
 
         <div class="messages" id="messages">
             <div class="empty-state">
-                <h2>Bedrock Workbench</h2>
-                <p>Ask any Java, Spring Boot, or system design question. Every answer from <strong>Amazon Ergo 1.0</strong> is saved to your TiDB Cloud database and remains available even after your AWS credits expire.</p>
+                <h2>AI Workbench</h2>
+                <p>Switch between <strong>AWS Bedrock (Ergo 1.0)</strong> and <strong>Ollama</strong> anytime. Follow-up prompts stay in the same conversation until you click <strong>+ New</strong>.</p>
             </div>
         </div>
 
@@ -351,7 +381,7 @@
                 <div class="composer-footer">
                     <label class="checkbox-label">
                         <input type="checkbox" id="bypassCache" />
-                        Force fresh AWS call (skip cache)
+                        Force fresh call (skip cache)
                     </label>
                     <button class="send-btn" id="sendBtn">Send</button>
                 </div>
@@ -362,8 +392,8 @@
 
 <script>
     const API_BASE = location.hostname.endsWith('github.io')
-      ? 'https://bedrock-itcl.onrender.com'
-      : '';
+        ? 'https://bedrock-itcl.onrender.com'
+        : '';
 
     const historyListEl = document.getElementById('historyList');
     const searchInputEl = document.getElementById('searchInput');
@@ -375,267 +405,393 @@
     const tokenStatsEl = document.getElementById('tokenStats');
     const sourceBadgeEl = document.getElementById('sourceBadge');
     const modelLabelEl = document.getElementById('modelLabel');
+    const providerSelectEl = document.getElementById('providerSelect');
     const pinInputEl = document.getElementById('pinInput');
-
-    pinInputEl.value = localStorage.getItem('workbench_pin') || '';
-    let pinTimer;
-    pinInputEl.addEventListener('input', () => {
-      localStorage.setItem('workbench_pin', pinInputEl.value.trim());
-      clearTimeout(pinTimer);
-      pinTimer = setTimeout(() => loadHistory(searchInputEl.value), 350);
-    });
-    const authHeaders = () => pinInputEl.value.trim()
-      ? { 'X-API-PIN': pinInputEl.value.trim() }
-      : {};
 
     let historyItems = [];
     let activeId = null;
+    let activeConversationId = null;
+    let historyReqSeq = 0;
+
+    // Restore saved PIN and provider preference
+    pinInputEl.value = localStorage.getItem('workbench_pin') || '';
+    providerSelectEl.value = localStorage.getItem('workbench_provider') || 'bedrock';
+
+    function updateProviderUI() {
+        const isOllama = providerSelectEl.value === 'ollama';
+        promptInputEl.placeholder = isOllama
+            ? 'Write a prompt for Ollama... (Enter to send, Shift+Enter for new line)'
+            : 'Write a prompt for Ergo 1.0... (Enter to send, Shift+Enter for new line)';
+        if (!activeId) {
+            modelLabelEl.textContent = isOllama ? 'Ollama' : 'Ergo 1.0';
+        }
+    }
+    providerSelectEl.addEventListener('change', () => {
+        localStorage.setItem('workbench_provider', providerSelectEl.value);
+        updateProviderUI();
+    });
+    updateProviderUI();
+
+    let pinTimer;
+    pinInputEl.addEventListener('input', () => {
+        localStorage.setItem('workbench_pin', pinInputEl.value.trim());
+        clearTimeout(pinTimer);
+        pinTimer = setTimeout(() => loadHistory(searchInputEl.value), 350);
+    });
+
+    const authHeaders = () => pinInputEl.value.trim()
+        ? { 'X-API-PIN': pinInputEl.value.trim() }
+        : {};
+
+    // let historyItems = [];
+    // let activeId = null;
+    // let activeConversationId = null;
+    // let historyReqSeq = 0;
 
     function renderMarkdown(mdText) {
-      if (typeof marked !== 'undefined' && typeof DOMPurify !== 'undefined') {
-        return DOMPurify.sanitize(marked.parse(mdText || ''));
-      }
-      const escaped = (mdText || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-      return '<pre style="white-space:pre-wrap;font-family:inherit;">' + escaped + '</pre>';
+        if (typeof marked !== 'undefined' && typeof DOMPurify !== 'undefined') {
+            return DOMPurify.sanitize(marked.parse(mdText || ''));
+        }
+        const escaped = (mdText || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        return '<pre style="white-space:pre-wrap;font-family:inherit;">' + escaped + '</pre>';
     }
 
     function enhanceCodeBlocks(container) {
-      container.querySelectorAll('pre').forEach((pre) => {
-        const codeEl = pre.querySelector('code');
-        if (!codeEl) return;
-        if (typeof hljs !== 'undefined') hljs.highlightElement(codeEl);
+        container.querySelectorAll('pre').forEach((pre) => {
+            const codeEl = pre.querySelector('code');
+            if (!codeEl) return;
+            if (typeof hljs !== 'undefined') hljs.highlightElement(codeEl);
 
-        const langClass = Array.from(codeEl.classList).find((c) => c.startsWith('language-'));
-        const lang = langClass ? langClass.replace('language-', '') : 'code';
+            const langClass = Array.from(codeEl.classList).find((c) => c.startsWith('language-'));
+            const lang = langClass ? langClass.replace('language-', '') : 'code';
 
-        const wrapper = document.createElement('div');
-        wrapper.className = 'code-wrapper';
-        const header = document.createElement('div');
-        header.className = 'code-header';
+            const wrapper = document.createElement('div');
+            wrapper.className = 'code-wrapper';
+            const header = document.createElement('div');
+            header.className = 'code-header';
 
-        const langSpan = document.createElement('span');
-        langSpan.textContent = lang;
+            const langSpan = document.createElement('span');
+            langSpan.textContent = lang;
 
-        const copyBtn = document.createElement('button');
-        copyBtn.className = 'copy-code-btn';
-        copyBtn.textContent = 'Copy';
-        copyBtn.onclick = async () => {
-          await navigator.clipboard.writeText(codeEl.textContent);
-          copyBtn.textContent = 'Copied!';
-          setTimeout(() => (copyBtn.textContent = 'Copy'), 1500);
-        };
+            const copyBtn = document.createElement('button');
+            copyBtn.className = 'copy-code-btn';
+            copyBtn.textContent = 'Copy';
+            copyBtn.onclick = async () => {
+                await navigator.clipboard.writeText(codeEl.textContent);
+                copyBtn.textContent = 'Copied!';
+                setTimeout(() => (copyBtn.textContent = 'Copy'), 1500);
+            };
 
-        header.appendChild(langSpan);
-        header.appendChild(copyBtn);
-        pre.parentNode.insertBefore(wrapper, pre);
-        wrapper.appendChild(header);
-        wrapper.appendChild(pre);
-      });
+            header.appendChild(langSpan);
+            header.appendChild(copyBtn);
+            pre.parentNode.insertBefore(wrapper, pre);
+            wrapper.appendChild(header);
+            wrapper.appendChild(pre);
+        });
     }
 
     function updateTopbar(item) {
-      const inTok = (item.promptTokens || 0).toLocaleString();
-      const outTok = (item.completionTokens || 0).toLocaleString();
-      tokenStatsEl.textContent = `${inTok} in / ${outTok} out`;
-      if (item.model && item.model.includes('ergo')) modelLabelEl.textContent = 'Ergo 1.0';
-      else if (item.model) modelLabelEl.textContent = item.model;
+        const inTok = (item.promptTokens || 0).toLocaleString();
+        const outTok = (item.completionTokens || 0).toLocaleString();
+        tokenStatsEl.textContent = `${inTok} in / ${outTok} out`;
+        if (item.model && item.model.includes('ergo')) modelLabelEl.textContent = 'Ergo 1.0';
+        else if (item.model) modelLabelEl.textContent = item.model;
 
-      sourceBadgeEl.className = 'badge';
-      if (item.source === 'AWS_BEDROCK') {
-        sourceBadgeEl.classList.add('badge-bedrock');
-        sourceBadgeEl.textContent = 'AWS BEDROCK (SAVED)';
-      } else if (item.source === 'OFFLINE_ERROR') {
-        sourceBadgeEl.classList.add('badge-error');
-        sourceBadgeEl.textContent = 'PIN / AWS ERROR';
-      } else {
-        sourceBadgeEl.classList.add('badge-cache');
-        sourceBadgeEl.textContent = 'CACHED';
-      }
+        sourceBadgeEl.className = 'badge';
+        if (item.source === 'AWS_BEDROCK') {
+            sourceBadgeEl.classList.add('badge-bedrock');
+            sourceBadgeEl.textContent = 'AWS BEDROCK (SAVED)';
+        } else if (item.source === 'OLLAMA') {
+            sourceBadgeEl.classList.add('badge-ollama');
+            sourceBadgeEl.textContent = 'OLLAMA (SAVED)';
+        } else if (item.source === 'OFFLINE_ERROR') {
+            sourceBadgeEl.classList.add('badge-error');
+            sourceBadgeEl.textContent = 'PIN / AI ERROR';
+        } else {
+            sourceBadgeEl.classList.add('badge-cache');
+            sourceBadgeEl.textContent = 'CACHED';
+        }
+    }
+
+    function buildTurnElement(item) {
+        const turn = document.createElement('div');
+        turn.className = 'turn-block';
+
+        const userDiv = document.createElement('div');
+        userDiv.className = 'user-msg';
+        userDiv.textContent = item.prompt;
+        turn.appendChild(userDiv);
+
+        const aiDiv = document.createElement('div');
+        aiDiv.className = 'ai-msg';
+
+        const toolbar = document.createElement('div');
+        toolbar.className = 'ai-toolbar';
+        const timeText = item.createdAt ? new Date(item.createdAt).toLocaleString() : '';
+        const modelTag = item.model ? ` · ${item.model}` : '';
+        toolbar.innerHTML = `<span>${timeText}${modelTag}</span>`;
+
+        const copyAllBtn = document.createElement('button');
+        copyAllBtn.className = 'copy-all-btn';
+        copyAllBtn.textContent = 'Copy Markdown';
+        copyAllBtn.onclick = async () => {
+            await navigator.clipboard.writeText(item.response || '');
+            copyAllBtn.textContent = 'Copied!';
+            setTimeout(() => (copyAllBtn.textContent = 'Copy Markdown'), 1500);
+        };
+        toolbar.appendChild(copyAllBtn);
+        aiDiv.appendChild(toolbar);
+
+        if (item.reasoning) {
+            const details = document.createElement('details');
+            details.className = 'reasoning-box';
+            const summary = document.createElement('summary');
+            summary.textContent = 'Show model reasoning';
+            const rContent = document.createElement('div');
+            rContent.className = 'reasoning-content';
+            rContent.textContent = item.reasoning;
+            details.appendChild(summary);
+            details.appendChild(rContent);
+            aiDiv.appendChild(details);
+        }
+
+        const mdDiv = document.createElement('div');
+        mdDiv.className = 'markdown-body';
+        mdDiv.innerHTML = renderMarkdown(item.response);
+        enhanceCodeBlocks(mdDiv);
+        aiDiv.appendChild(mdDiv);
+
+        turn.appendChild(aiDiv);
+        return turn;
     }
 
     function displayConversation(item) {
-      activeId = item.id || null;
-      updateTopbar(item);
-      renderHistoryList();
-      messagesEl.innerHTML = '';
+        activeId = item.id || null;
+        activeConversationId = item.conversationId || null;
+        updateTopbar(item);
+        renderHistoryList();
+        messagesEl.innerHTML = '';
 
-      const userDiv = document.createElement('div');
-      userDiv.className = 'user-msg';
-      userDiv.textContent = item.prompt;
-      messagesEl.appendChild(userDiv);
+        // If this item belongs to a multi-turn conversation, show the full thread oldest-first
+        let turns = [item];
+        if (activeConversationId) {
+            const thread = historyItems
+                .filter((h) => h.conversationId === activeConversationId)
+                .sort((a, b) => new Date(a.createdAt || 0) - new Date(b.createdAt || 0));
+            if (thread.length > 0) turns = thread;
+        }
 
-      const aiDiv = document.createElement('div');
-      aiDiv.className = 'ai-msg';
-
-      const toolbar = document.createElement('div');
-      toolbar.className = 'ai-toolbar';
-      const timeText = item.createdAt ? new Date(item.createdAt).toLocaleString() : '';
-      toolbar.innerHTML = `<span>${timeText}</span>`;
-
-      const copyAllBtn = document.createElement('button');
-      copyAllBtn.className = 'copy-all-btn';
-      copyAllBtn.textContent = 'Copy Markdown';
-      copyAllBtn.onclick = async () => {
-        await navigator.clipboard.writeText(item.response || '');
-        copyAllBtn.textContent = 'Copied!';
-        setTimeout(() => (copyAllBtn.textContent = 'Copy Markdown'), 1500);
-      };
-      toolbar.appendChild(copyAllBtn);
-      aiDiv.appendChild(toolbar);
-
-      if (item.reasoning) {
-        const details = document.createElement('details');
-        details.className = 'reasoning-box';
-        const summary = document.createElement('summary');
-        summary.textContent = 'Show Ergo 1.0 reasoning';
-        const rContent = document.createElement('div');
-        rContent.className = 'reasoning-content';
-        rContent.textContent = item.reasoning;
-        details.appendChild(summary);
-        details.appendChild(rContent);
-        aiDiv.appendChild(details);
-      }
-
-      const mdDiv = document.createElement('div');
-      mdDiv.className = 'markdown-body';
-      mdDiv.innerHTML = renderMarkdown(item.response);
-      enhanceCodeBlocks(mdDiv);
-      aiDiv.appendChild(mdDiv);
-
-      messagesEl.appendChild(aiDiv);
-      messagesEl.scrollTop = 0;
+        turns.forEach((turnItem) => {
+            messagesEl.appendChild(buildTurnElement(turnItem));
+        });
+        messagesEl.scrollTop = messagesEl.scrollHeight;
     }
 
     function renderHistoryList() {
-      historyListEl.innerHTML = '';
-      if (!historyItems.length) {
-        historyListEl.innerHTML = '<div style="padding:14px;font-size:13px;color:#6b7280;">No saved prompts yet.</div>';
-        return;
-      }
-      historyItems.forEach((item) => {
-        const row = document.createElement('div');
-        row.className = 'history-item' + (item.id === activeId ? ' active' : '');
-
-        const left = document.createElement('div');
-        left.style.flex = '1';
-        left.style.minWidth = '0';
-
-        const text = document.createElement('div');
-        text.className = 'history-text';
-        text.textContent = item.prompt;
-
-        const meta = document.createElement('div');
-        meta.className = 'history-meta';
-        meta.textContent = `${item.promptTokens || 0} in / ${item.completionTokens || 0} out`;
-
-        left.appendChild(text);
-        left.appendChild(meta);
-        left.onclick = () => displayConversation(item);
-
-        const delBtn = document.createElement('button');
-        delBtn.className = 'del-btn';
-        delBtn.title = 'Delete from cache (PIN required)';
-        delBtn.textContent = '×';
-        delBtn.onclick = async (e) => {
-          e.stopPropagation();
-          const res = await fetch(`${API_BASE}/api/ai/history/${item.id}`, {
-            method: 'DELETE',
-            headers: authHeaders()
-          });
-          if (res.status === 401) {
-            alert('Enter your PIN in the top bar before deleting.');
-            pinInputEl.focus();
+        historyListEl.innerHTML = '';
+        if (!historyItems.length) {
+            historyListEl.innerHTML = '<div style="padding:14px;font-size:13px;color:#6b7280;">No saved prompts yet.</div>';
             return;
-          }
-          if (activeId === item.id) activeId = null;
-          loadHistory(searchInputEl.value);
-        };
+        }
 
-        row.appendChild(left);
-        row.appendChild(delBtn);
-        historyListEl.appendChild(row);
-      });
+        // Group rows by conversationId (legacy rows without one stay individual)
+        const groups = new Map();
+        historyItems.forEach((item) => {
+            const key = item.conversationId || `single-${item.id}`;
+            if (!groups.has(key)) {
+                groups.set(key, []);
+            }
+            groups.get(key).push(item);
+        });
+
+        groups.forEach((turns) => {
+            // Sort oldest-first inside the thread so turns[0] is the original prompt
+            const ordered = [...turns].sort(
+                (a, b) => new Date(a.createdAt || 0) - new Date(b.createdAt || 0)
+            );
+            const firstTurn = ordered[0];
+            const lastTurn = ordered[ordered.length - 1];
+            const totalIn = ordered.reduce((sum, t) => sum + (t.promptTokens || 0), 0);
+            const totalOut = ordered.reduce((sum, t) => sum + (t.completionTokens || 0), 0);
+
+            const row = document.createElement('div');
+            const isActive = (activeConversationId && firstTurn.conversationId === activeConversationId)
+                || (!firstTurn.conversationId && firstTurn.id === activeId);
+            row.className = 'history-item' + (isActive ? ' active' : '');
+
+            const left = document.createElement('div');
+            left.style.flex = '1';
+            left.style.minWidth = '0';
+
+            const text = document.createElement('div');
+            text.className = 'history-text';
+            text.textContent = firstTurn.prompt;
+
+            const meta = document.createElement('div');
+            meta.className = 'history-meta';
+            const shortModel = lastTurn.model
+                ? (lastTurn.model.includes('ergo') ? 'Ergo' : lastTurn.model)
+                : '';
+            const countLabel = ordered.length > 1 ? `${ordered.length} msgs · ` : '';
+            meta.textContent = `${countLabel}${totalIn} in / ${totalOut} out${shortModel ? ' · ' + shortModel : ''}`;
+
+            left.appendChild(text);
+            left.appendChild(meta);
+            left.onclick = () => displayConversation(firstTurn);
+
+            const delBtn = document.createElement('button');
+            delBtn.className = 'del-btn';
+            delBtn.title = ordered.length > 1
+                ? 'Delete entire conversation (PIN required)'
+                : 'Delete from cache (PIN required)';
+            delBtn.textContent = '×';
+            delBtn.onclick = async (e) => {
+                e.stopPropagation();
+                for (const turn of ordered) {
+                    const res = await fetch(`${API_BASE}/api/ai/history/${turn.id}`, {
+                        method: 'DELETE',
+                        headers: authHeaders()
+                    });
+                    if (res.status === 401) {
+                        alert('Enter your PIN in the top bar before deleting.');
+                        pinInputEl.focus();
+                        return;
+                    }
+                }
+                if (ordered.some((t) => t.id === activeId)
+                    || (activeConversationId && firstTurn.conversationId === activeConversationId)) {
+                    activeId = null;
+                    activeConversationId = null;
+                }
+                loadHistory(searchInputEl.value);
+            };
+
+            row.appendChild(left);
+            row.appendChild(delBtn);
+            historyListEl.appendChild(row);
+        });
     }
 
     async function loadHistory(keyword = '') {
-      if (!historyItems.length) {
-        historyListEl.innerHTML = '<div style="padding:14px;font-size:12px;color:#6b7280;">Loading saved cache...</div>';
-      }
-      try {
-        const url = keyword
-          ? `${API_BASE}/api/ai/history?keyword=${encodeURIComponent(keyword)}`
-          : `${API_BASE}/api/ai/history`;
-        const res = await fetch(url, { headers: authHeaders() });
-        if (res.status === 401) {
-          historyItems = [];
-          activeId = null;
-          historyListEl.innerHTML = '<div style="padding:14px;font-size:13px;color:#b91c1c;">Locked. Enter your PIN in the top bar to view cached prompts.</div>';
-          sourceBadgeEl.className = 'badge badge-error';
-          sourceBadgeEl.textContent = 'LOCKED (PIN REQUIRED)';
-          return;
+        const reqId = ++historyReqSeq;
+        if (!historyItems.length) {
+            historyListEl.innerHTML = '<div style="padding:14px;font-size:12px;color:#6b7280;">Loading saved cache...</div>';
         }
-        historyItems = await res.json();
-        if (sourceBadgeEl.textContent === 'LOCKED (PIN REQUIRED)') {
-          sourceBadgeEl.className = 'badge badge-cache';
-          sourceBadgeEl.textContent = 'CACHE READY';
+        try {
+            const url = keyword
+                ? `${API_BASE}/api/ai/history?keyword=${encodeURIComponent(keyword)}`
+                : `${API_BASE}/api/ai/history`;
+            const res = await fetch(url, { headers: authHeaders() });
+            if (reqId !== historyReqSeq) return; // Ignore stale response
+
+            if (res.status === 401) {
+                historyItems = [];
+                activeId = null;
+                activeConversationId = null;
+                historyListEl.innerHTML = '<div style="padding:14px;font-size:13px;color:#b91c1c;">Locked. Enter your PIN in the top bar to view cached prompts.</div>';
+                sourceBadgeEl.className = 'badge badge-error';
+                sourceBadgeEl.textContent = 'LOCKED (PIN REQUIRED)';
+                return;
+            }
+            historyItems = await res.json();
+            if (sourceBadgeEl.textContent === 'LOCKED (PIN REQUIRED)') {
+                sourceBadgeEl.className = 'badge badge-cache';
+                sourceBadgeEl.textContent = 'CACHE READY';
+            }
+            renderHistoryList();
+        } catch (err) {
+            if (reqId !== historyReqSeq) return;
+            historyListEl.innerHTML = `<div style="padding:14px;font-size:12px;color:#b91c1c;">Could not load history: ${err.message}</div>`;
         }
-        renderHistoryList();
-      } catch (err) {
-        historyListEl.innerHTML = `<div style="padding:14px;font-size:12px;color:#b91c1c;">Could not load history: ${err.message}</div>`;
-      }
     }
 
     async function sendPrompt() {
-      const prompt = promptInputEl.value.trim();
-      if (!prompt) return;
+        const prompt = promptInputEl.value.trim();
+        if (!prompt) return;
 
-      sendBtnEl.disabled = true;
-      sendBtnEl.textContent = 'Thinking...';
-      messagesEl.innerHTML = `
+        const selectedProvider = providerSelectEl.value;
+        const providerDisplay = selectedProvider === 'ollama' ? 'Ollama' : 'Amazon Ergo 1.0';
+
+        // Clear empty state placeholder if starting a fresh chat
+        if (!activeConversationId) {
+            messagesEl.innerHTML = '';
+        }
+
+        const pendingTurn = document.createElement('div');
+        pendingTurn.className = 'turn-block';
+        pendingTurn.innerHTML = `
         <div class="user-msg">${prompt.replace(/</g, '&lt;')}</div>
-        <div style="color:#6b7280;font-size:14px;">Checking cache / calling Amazon Ergo 1.0...</div>
+        <div style="color:#6b7280;font-size:14px;">Checking cache / calling ${providerDisplay}...</div>
       `;
+        messagesEl.appendChild(pendingTurn);
+        messagesEl.scrollTop = messagesEl.scrollHeight;
 
-      try {
-        const res = await fetch(`${API_BASE}/api/ai/chat`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', ...authHeaders() },
-          body: JSON.stringify({ prompt, bypassCache: bypassCacheEl.checked })
-        });
-        const data = await res.json();
-        promptInputEl.value = '';
-        bypassCacheEl.checked = false;
-        displayConversation(data);
-        if (res.ok) await loadHistory(searchInputEl.value);
-      } catch (err) {
-        messagesEl.innerHTML = `<div style="color:#b91c1c;">Request failed: ${err.message}</div>`;
-      } finally {
-        sendBtnEl.disabled = false;
-        sendBtnEl.textContent = 'Send';
-      }
+        sendBtnEl.disabled = true;
+        sendBtnEl.textContent = 'Thinking...';
+
+        try {
+            const res = await fetch(`${API_BASE}/api/ai/chat`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', ...authHeaders() },
+                body: JSON.stringify({
+                    prompt,
+                    bypassCache: bypassCacheEl.checked,
+                    provider: selectedProvider,
+                    conversationId: activeConversationId
+                })
+            });
+            const data = await res.json();
+            promptInputEl.value = '';
+            bypassCacheEl.checked = false;
+
+            activeId = data.id || null;
+            activeConversationId = data.conversationId || activeConversationId;
+            updateTopbar(data);
+
+            pendingTurn.replaceWith(buildTurnElement(data));
+            messagesEl.scrollTop = messagesEl.scrollHeight;
+
+            if (res.ok) await loadHistory(searchInputEl.value);
+        } catch (err) {
+            pendingTurn.innerHTML = `
+          <div class="user-msg">${prompt.replace(/</g, '&lt;')}</div>
+          <div style="color:#b91c1c;">Request failed: ${err.message}</div>
+        `;
+        } finally {
+            sendBtnEl.disabled = false;
+            sendBtnEl.textContent = 'Send';
+        }
     }
 
     sendBtnEl.onclick = sendPrompt;
     promptInputEl.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && !e.shiftKey) {
-        e.preventDefault();
-        sendPrompt();
-      }
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            sendPrompt();
+        }
     });
-    searchInputEl.addEventListener('input', () => loadHistory(searchInputEl.value));
+
+    let searchTimer;
+    searchInputEl.addEventListener('input', () => {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(() => loadHistory(searchInputEl.value), 250);
+    });
+
     newChatBtnEl.onclick = () => {
-      activeId = null;
-      renderHistoryList();
-      tokenStatsEl.textContent = '0 in / 0 out';
-      sourceBadgeEl.className = 'badge badge-cache';
-      sourceBadgeEl.textContent = 'CACHE READY';
-      messagesEl.innerHTML = `
+        activeId = null;
+        activeConversationId = null;
+        renderHistoryList();
+        tokenStatsEl.textContent = '0 in / 0 out';
+        sourceBadgeEl.className = 'badge badge-cache';
+        sourceBadgeEl.textContent = 'CACHE READY';
+        updateProviderUI();
+        messagesEl.innerHTML = `
         <div class="empty-state">
-          <h2>New Prompt</h2>
-          <p>Enter a question below or pick any saved answer from the left sidebar.</p>
+          <h2>New Conversation</h2>
+          <p>Enter a prompt below or pick any saved thread from the left sidebar.</p>
         </div>
       `;
-      promptInputEl.focus();
+        promptInputEl.focus();
     };
 
     loadHistory();
