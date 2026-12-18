@@ -27,37 +27,91 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.*;
+import org.springframework.ai.bedrock.converse.BedrockProxyChatModel;
+import org.springframework.ai.chat.messages.Message;
+import org.springframework.ai.chat.messages.UserMessage;
+import org.springframework.ai.ollama.OllamaChatModel;
+import org.springframework.web.bind.annotation.*;
+
 @RestController
 @RequestMapping("/api/ai")
 public class AiController {
 
-    private final ChatClient chatClient;
+//    private final ChatClient chatClient;
+//    private final AiCacheRepository cacheRepository;
+//    private final String modelId;
+//    private final String accessPin;
+    private static final String SYSTEM_PROMPT =
+            "You are an expert Java & Spring Boot backend engineer. "
+                    + "Always format answers in clean Markdown with fenced code blocks (```java, ```sql, ```xml, ```bash) "
+                    + "and concise, production-ready explanations.";
+
+    private final ChatClient bedrockClient;
+    private final ChatClient ollamaClient;
     private final AiCacheRepository cacheRepository;
-    private final String modelId;
+    private final String bedrockModelId;
+    private final String ollamaModelId;
+    private final String defaultProvider;
     private final String accessPin;
 
+//    public AiController(
+//            ChatClient.Builder builder,
+//            AiCacheRepository cacheRepository,
+//            @Value("${spring.ai.bedrock.converse.chat.model:global.amazon.ergo-1.0}") String modelId,
+//            @Value("${app.access-pin:}") String accessPin) {
+//        this.chatClient = builder
+//                .defaultSystem(
+//                        "You are an expert Java & Spring Boot backend engineer. "
+//                                + "Always format answers in clean Markdown with fenced code blocks (```java, ```sql, ```xml, ```bash) "
+//                                + "and concise, production-ready explanations.")
+//                .build();
+//        this.cacheRepository = cacheRepository;
+//        this.modelId = modelId;
+//        this.accessPin = accessPin == null ? "" : accessPin.trim();
+//    }
+
     public AiController(
-            ChatClient.Builder builder,
+            BedrockProxyChatModel bedrockModel,
+            OllamaChatModel ollamaModel,
             AiCacheRepository cacheRepository,
-            @Value("${spring.ai.bedrock.converse.chat.model:global.amazon.ergo-1.0}") String modelId,
+            @Value("${spring.ai.bedrock.converse.chat.model:global.amazon.ergo-1.0}") String bedrockModelId,
+            @Value("${spring.ai.ollama.chat.options.model:llama3.2}") String ollamaModelId,
+            @Value("${app.default-provider:bedrock}") String defaultProvider,
             @Value("${app.access-pin:}") String accessPin) {
-        this.chatClient = builder
-                .defaultSystem(
-                        "You are an expert Java & Spring Boot backend engineer. "
-                                + "Always format answers in clean Markdown with fenced code blocks (```java, ```sql, ```xml, ```bash) "
-                                + "and concise, production-ready explanations.")
-                .build();
+        this.bedrockClient = ChatClient.builder(bedrockModel).defaultSystem(SYSTEM_PROMPT).build();
+        this.ollamaClient = ChatClient.builder(ollamaModel).defaultSystem(SYSTEM_PROMPT).build();
         this.cacheRepository = cacheRepository;
-        this.modelId = modelId;
+        this.bedrockModelId = bedrockModelId;
+        this.ollamaModelId = ollamaModelId;
+        this.defaultProvider = defaultProvider;
         this.accessPin = accessPin == null ? "" : accessPin.trim();
     }
 
-    public record ChatRequest(String prompt, boolean bypassCache) {}
+//    public record ChatRequest(String prompt, boolean bypassCache) {}
+//
+//    public record ChatApiResponse(
+//            Long id,
+//            String source,
+//            String model,
+//            String prompt,
+//            String response,
+//            String reasoning,
+//            Integer promptTokens,
+//            Integer completionTokens,
+//            LocalDateTime createdAt) {}
+
+    public record ChatRequest(
+            String prompt,
+            boolean bypassCache,
+            String provider,        // "bedrock" or "ollama"
+            String conversationId) {}
 
     public record ChatApiResponse(
             Long id,
             String source,
             String model,
+            String conversationId,
             String prompt,
             String response,
             String reasoning,
@@ -70,21 +124,106 @@ public class AiController {
         return Map.of("status", "UP");
     }
 
+//    @PostMapping("/chat")
+//    public ResponseEntity<ChatApiResponse> chat(
+//            @RequestBody ChatRequest request,
+//            @RequestHeader(value = "X-API-PIN", required = false) String pin) {
+//        if (!isAuthorized(pin)) {
+//            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(new ChatApiResponse(
+//                    null,
+//                    "OFFLINE_ERROR",
+//                    modelId,
+//                    request != null && request.prompt() != null ? request.prompt().trim() : "",
+//                    "**Access PIN required:** Enter your PIN in the top bar to access cached or live responses.",
+//                    null,
+//                    0,
+//                    0,
+//                    LocalDateTime.now()));
+//        }
+//
+//        if (request == null || request.prompt() == null || request.prompt().isBlank()) {
+//            return ResponseEntity.badRequest().build();
+//        }
+//
+//        String rawPrompt = request.prompt().trim();
+//        String normalized = rawPrompt.replaceAll("\\s+", " ").toLowerCase();
+//        String hash = sha256(normalized);
+//
+//        Optional<AiCacheEntry> existing = cacheRepository.findByPromptHash(hash);
+//        if (!request.bypassCache() && existing.isPresent()) {
+//            return ResponseEntity.ok(toResponse(existing.get(), "LOCAL_CACHE"));
+//        }
+//
+//        try {
+//            ChatResponse chatResponse = chatClient.prompt()
+//                    .user(rawPrompt)
+//                    .call()
+//                    .chatResponse();
+//
+//            AssistantMessage output = (chatResponse != null && chatResponse.getResult() != null)
+//                    ? chatResponse.getResult().getOutput()
+//                    : null;
+//
+//            String answer = (output != null && output.getText() != null) ? output.getText().trim() : "";
+//            String reasoning = extractReasoning(output);
+//
+//            Usage usage = (chatResponse != null && chatResponse.getMetadata() != null)
+//                    ? chatResponse.getMetadata().getUsage()
+//                    : null;
+//            Integer inTokens = usage != null ? usage.getPromptTokens() : 0;
+//            Integer outTokens = usage != null ? usage.getCompletionTokens() : 0;
+//
+//            if (answer.isEmpty()) {
+//                return ResponseEntity.ok(new ChatApiResponse(
+//                        null,
+//                        "OFFLINE_ERROR",
+//                        modelId,
+//                        rawPrompt,
+//                        "**Model returned empty final text** (`" + outTokens + "` output tokens used during reasoning). "
+//                                + "Increase `spring.ai.bedrock.converse.chat.options.max-tokens` or split the prompt into smaller parts.",
+//                        reasoning,
+//                        inTokens,
+//                        outTokens,
+//                        LocalDateTime.now()));
+//            }
+//
+//            AiCacheEntry saved;
+//            if (existing.isPresent()) {
+//                AiCacheEntry entry = existing.get();
+//                entry.updateResponse(answer, reasoning, modelId, inTokens, outTokens);
+//                saved = cacheRepository.save(entry);
+//            } else {
+//                String preview = rawPrompt.length() > 240 ? rawPrompt.substring(0, 240) : rawPrompt;
+//                saved = cacheRepository.save(new AiCacheEntry(
+//                        hash, preview, rawPrompt, answer, reasoning, modelId, inTokens, outTokens));
+//            }
+//
+//            return ResponseEntity.ok(toResponse(saved, "AWS_BEDROCK"));
+//        } catch (Exception ex) {
+//            return ResponseEntity.ok(new ChatApiResponse(
+//                    null,
+//                    "OFFLINE_ERROR",
+//                    modelId,
+//                    rawPrompt,
+//                    "**Could not reach AWS Bedrock:** `" + ex.getMessage() + "`\n\n"
+//                            + "Your previously saved prompts remain searchable in the left sidebar.",
+//                    null,
+//                    0,
+//                    0,
+//                    LocalDateTime.now()));
+//        }
+//    }
+
     @PostMapping("/chat")
     public ResponseEntity<ChatApiResponse> chat(
             @RequestBody ChatRequest request,
             @RequestHeader(value = "X-API-PIN", required = false) String pin) {
         if (!isAuthorized(pin)) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(new ChatApiResponse(
-                    null,
-                    "OFFLINE_ERROR",
-                    modelId,
+                    null, "OFFLINE_ERROR", bedrockModelId, null,
                     request != null && request.prompt() != null ? request.prompt().trim() : "",
-                    "**Access PIN required:** Enter your PIN in the top bar to access cached or live responses.",
-                    null,
-                    0,
-                    0,
-                    LocalDateTime.now()));
+                    "**Access PIN required:** Enter your PIN in the top bar.",
+                    null, 0, 0, LocalDateTime.now()));
         }
 
         if (request == null || request.prompt() == null || request.prompt().isBlank()) {
@@ -92,7 +231,22 @@ public class AiController {
         }
 
         String rawPrompt = request.prompt().trim();
-        String normalized = rawPrompt.replaceAll("\\s+", " ").toLowerCase();
+        String provider = (request.provider() == null || request.provider().isBlank())
+                ? defaultProvider
+                : request.provider().trim().toLowerCase();
+
+        boolean useOllama = "ollama".equals(provider);
+        ChatClient activeClient = useOllama ? ollamaClient : bedrockClient;
+        String activeModelId = useOllama ? ollamaModelId : bedrockModelId;
+        String sourceLabel = useOllama ? "OLLAMA" : "AWS_BEDROCK";
+
+        // Generate a new conversationId if this is a fresh chat
+        String conversationId = (request.conversationId() == null || request.conversationId().isBlank())
+                ? UUID.randomUUID().toString()
+                : request.conversationId().trim();
+
+        // Cache key includes provider + conversationId so Ollama/Bedrock and follow-ups don't collide
+        String normalized = provider + "|" + conversationId + "|" + rawPrompt.replaceAll("\\s+", " ").toLowerCase();
         String hash = sha256(normalized);
 
         Optional<AiCacheEntry> existing = cacheRepository.findByPromptHash(hash);
@@ -100,8 +254,19 @@ public class AiController {
             return ResponseEntity.ok(toResponse(existing.get(), "LOCAL_CACHE"));
         }
 
+        // Load previous turns for this conversation
+        List<Message> historyMessages = new ArrayList<>();
+        if (request.conversationId() != null && !request.conversationId().isBlank()) {
+            List<AiCacheEntry> previousTurns = cacheRepository.findByConversationIdOrderByCreatedAtAsc(conversationId);
+            for (AiCacheEntry turn : previousTurns) {
+                historyMessages.add(new UserMessage(turn.getOriginalPrompt()));
+                historyMessages.add(new AssistantMessage(turn.getResponse()));
+            }
+        }
+
         try {
-            ChatResponse chatResponse = chatClient.prompt()
+            ChatResponse chatResponse = activeClient.prompt()
+                    .messages(historyMessages)
                     .user(rawPrompt)
                     .call()
                     .chatResponse();
@@ -110,39 +275,42 @@ public class AiController {
                     ? chatResponse.getResult().getOutput()
                     : null;
 
-            String answer = (output != null && output.getText() != null) ? output.getText() : "";
+            String answer = (output != null && output.getText() != null) ? output.getText().trim() : "";
             String reasoning = extractReasoning(output);
 
             Usage usage = (chatResponse != null && chatResponse.getMetadata() != null)
                     ? chatResponse.getMetadata().getUsage()
                     : null;
-            Integer inTokens = usage != null ? usage.getPromptTokens() : 0;
-            Integer outTokens = usage != null ? usage.getCompletionTokens() : 0;
+            Integer inTokens = usage != null && usage.getPromptTokens() != null ? usage.getPromptTokens() : 0;
+            Integer outTokens = usage != null && usage.getCompletionTokens() != null ? usage.getCompletionTokens() : 0;
+
+            if (answer.isEmpty()) {
+                return ResponseEntity.ok(new ChatApiResponse(
+                        null, "OFFLINE_ERROR", activeModelId, conversationId, rawPrompt,
+                        "**Model returned empty final text.**",
+                        reasoning, inTokens, outTokens, LocalDateTime.now()));
+            }
 
             AiCacheEntry saved;
             if (existing.isPresent()) {
                 AiCacheEntry entry = existing.get();
-                entry.updateResponse(answer, reasoning, modelId, inTokens, outTokens);
+                entry.updateResponse(answer, reasoning, activeModelId, inTokens, outTokens);
+                entry.setConversationId(conversationId);
                 saved = cacheRepository.save(entry);
             } else {
                 String preview = rawPrompt.length() > 240 ? rawPrompt.substring(0, 240) : rawPrompt;
-                saved = cacheRepository.save(new AiCacheEntry(
-                        hash, preview, rawPrompt, answer, reasoning, modelId, inTokens, outTokens));
+                AiCacheEntry entry = new AiCacheEntry(
+                        hash, preview, rawPrompt, answer, reasoning, activeModelId, inTokens, outTokens);
+                entry.setConversationId(conversationId);
+                saved = cacheRepository.save(entry);
             }
 
-            return ResponseEntity.ok(toResponse(saved, "AWS_BEDROCK"));
+            return ResponseEntity.ok(toResponse(saved, sourceLabel));
         } catch (Exception ex) {
             return ResponseEntity.ok(new ChatApiResponse(
-                    null,
-                    "OFFLINE_ERROR",
-                    modelId,
-                    rawPrompt,
-                    "**Could not reach AWS Bedrock:** `" + ex.getMessage() + "`\n\n"
-                            + "Your previously saved prompts remain searchable in the left sidebar.",
-                    null,
-                    0,
-                    0,
-                    LocalDateTime.now()));
+                    null, "OFFLINE_ERROR", activeModelId, conversationId, rawPrompt,
+                    "**Could not reach " + sourceLabel + ":** `" + ex.getMessage() + "`",
+                    null, 0, 0, LocalDateTime.now()));
         }
     }
 
@@ -190,22 +358,45 @@ public class AiController {
     }
 
     private String extractReasoning(AssistantMessage output) {
-        if (output == null || output.getReasoning() == null || output.getReasoning().isEmpty()) {
+        if (output == null) {
             return null;
         }
-        String joined = output.getReasoning().stream()
-                .map(ReasoningPart::text)
-                .filter(Objects::nonNull)
-                .filter(s -> !s.isBlank())
-                .collect(Collectors.joining("\n\n"));
-        return joined.isBlank() ? null : joined;
+        if (output.getReasoning() != null && !output.getReasoning().isEmpty()) {
+            String joined = output.getReasoning().stream()
+                    .map(ReasoningPart::text)
+                    .filter(Objects::nonNull)
+                    .filter(s -> !s.isBlank())
+                    .collect(Collectors.joining("\n\n"));
+            if (!joined.isBlank()) {
+                return joined;
+            }
+        }
+        Object metaReasoning = output.getMetadata().get("reasoningContent");
+        if (metaReasoning != null && !metaReasoning.toString().isBlank()) {
+            return metaReasoning.toString();
+        }
+        return null;
     }
+
+//    private ChatApiResponse toResponse(AiCacheEntry entry, String source) {
+//        return new ChatApiResponse(
+//                entry.getId(),
+//                source,
+//                entry.getModelId(),
+//                entry.getOriginalPrompt(),
+//                entry.getResponse(),
+//                entry.getReasoning(),
+//                entry.getPromptTokens(),
+//                entry.getCompletionTokens(),
+//                entry.getCreatedAt());
+//    }
 
     private ChatApiResponse toResponse(AiCacheEntry entry, String source) {
         return new ChatApiResponse(
                 entry.getId(),
                 source,
                 entry.getModelId(),
+                entry.getConversationId(),
                 entry.getOriginalPrompt(),
                 entry.getResponse(),
                 entry.getReasoning(),

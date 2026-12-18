@@ -43,6 +43,12 @@ public class AiCacheEntry {
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 
+    @Column(name = "conversation_id", length = 64)
+    private String conversationId;
+
+    public String getConversationId() { return conversationId; }
+    public void setConversationId(String conversationId) { this.conversationId = conversationId; }
+
     protected AiCacheEntry() {}
 
     public AiCacheEntry(
